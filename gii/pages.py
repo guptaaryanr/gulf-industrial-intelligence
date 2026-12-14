@@ -5,6 +5,8 @@ import hashlib
 import io
 import re
 import time
+
+from requests.exceptions import ConnectionError as NetworkError, Timeout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -107,7 +109,14 @@ def collect():
 
     def pull(label, url, parse):
         try:
-            rows = list(parse(fetch(url)))
+            try:
+                raw = fetch(url)
+            except (NetworkError, Timeout):
+                if url not in (LNG, POWER):
+                    raise
+                time.sleep(2)
+                raw = fetch(url)
+            rows = list(parse(raw))
             if len(rows) > 500:
                 raise ValueError('Unexpected result size')
             return rows
@@ -201,6 +210,10 @@ def carry_forward(data, prior):
     if datetime.fromisoformat(prior['checked']) > datetime.fromisoformat(data['checked']):
         raise ValueError('Previous edition is newer')
     seen = {r['id'] for r in data['cards']}
+    inventories = {'GEM':'LNG inventory','WRI':'Power inventory','WDI':'World Bank'}
+    for r in prior['cards']:
+        if r['id'] not in seen and inventories.get(r['source_group']) in data['missing']:
+            data['cards'].append(r)  # preserve original check and publication dates
     older = [r for r in prior['cards'] if r['source_group'] == 'SPE / Crossref'
              and r['rights'] == 'metadata-only' and r['id'] not in seen]
     older.sort(key=lambda r: (r['published'], r['retrieved']), reverse=True)

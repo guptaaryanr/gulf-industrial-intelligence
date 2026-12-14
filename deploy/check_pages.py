@@ -44,7 +44,9 @@ def checked_payload(page):
         require(r['rights'] in {'open-data','metadata-only'} and re.fullmatch(r'[a-zA-Z0-9_-]{2,80}',r['id']))
         require(r['id'] not in ids)
         if r['retrieved'] != payload['checked']:
-            require(r['source_group'] == 'SPE / Crossref' and r['rights'] == 'metadata-only')
+            inventories = {'GEM':'LNG inventory','WRI':'Power inventory','WDI':'World Bank'}
+            require((r['source_group'] == 'SPE / Crossref' and r['rights'] == 'metadata-only')
+                    or inventories.get(r['source_group']) in payload['missing'])
             require(datetime.fromisoformat(r['retrieved']) < datetime.fromisoformat(payload['checked']))
         ids.add(r['id'])
         u = urlsplit(r['url'])

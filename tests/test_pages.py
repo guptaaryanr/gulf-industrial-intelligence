@@ -158,3 +158,20 @@ def test_previous_public_edition(feeds, tmp_path):
     (tmp_path/'index.html').write_text(portable.standalone(fixed))
     with pytest.raises(ValueError):
         check(tmp_path)
+
+
+def test_missing_inventory_keeps_original_date_and_stays_out_of_signals(feeds, tmp_path):
+    from copy import deepcopy
+    current=pages.collect()
+    past=deepcopy(current)
+    past['checked']='2025-10-03T00:00:00+00:00'
+    for r in past['cards']:
+        r['retrieved']=past['checked']
+    current['cards']=[r for r in current['cards'] if r['source_group']!='GEM']
+    current['events']=[]
+    current['missing']=['LNG inventory']
+    pages.carry_forward(current,past)
+    assert not current['events']
+    assert [r['retrieved'] for r in current['cards'] if r['source_group']=='GEM']==[past['checked']]
+    (tmp_path/'index.html').write_text(portable.standalone(current))
+    check(tmp_path)
