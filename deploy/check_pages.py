@@ -19,6 +19,11 @@ def check(directory):
     require(not directory.is_symlink() and list(directory.iterdir()) == [file] and file.is_file()
             and not file.is_symlink() and file.stat().st_size < 3_000_000)
     page = file.read_text(encoding='utf-8')
+    return checked_payload(page)
+
+
+def checked_payload(page):
+    require(len(page.encode('utf-8')) < 3_000_000)
     require('<body class="briefing" data-pages>' in page and "connect-src 'none'" in page)
     require(page.count('<script') == 2 and '<script src' not in page)
     match = re.search(r'<script type="application/json" id="edition-data">(.*?)</script><script>(.*?)</script>', page, re.S)
@@ -37,7 +42,10 @@ def check(directory):
         require(r.keys() <= set(('id title country project sector event_date published retrieved source_group url product fact '
                 'publisher entities limits milestones relationship rights primary language confidence locator').split()))
         require(r['rights'] in {'open-data','metadata-only'} and re.fullmatch(r'[a-zA-Z0-9_-]{2,80}',r['id']))
-        require(r['id'] not in ids and r['retrieved'] == payload['checked'])
+        require(r['id'] not in ids)
+        if r['retrieved'] != payload['checked']:
+            require(r['source_group'] == 'SPE / Crossref' and r['rights'] == 'metadata-only')
+            require(datetime.fromisoformat(r['retrieved']) < datetime.fromisoformat(payload['checked']))
         ids.add(r['id'])
         u = urlsplit(r['url'])
         require(u.scheme == 'https' and u.netloc == {'WRI':'www.wri.org', 'GEM':'lngatlas.org',
@@ -58,6 +66,7 @@ def check(directory):
     raw = json.dumps(payload, ensure_ascii=False)
     require(not re.search(r'(?i)@|-----BEGIN |github_pat_|gh[pousr]_|trycloudflare\.com|GII_\w+_KEY|/home/|/mnt/|\.sqlite',raw))
     print('Checked single-page output and all source links.')
+    return payload
 
 
 if __name__ == '__main__':

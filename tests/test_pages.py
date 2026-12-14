@@ -114,7 +114,16 @@ def test_pages_browser(tmp_path, feeds, browser, width):
         assert p.locator('#mode').inner_text() == 'Public sources'
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert not p.locator('input[type=password],textarea').count()
-        assert 'Ask' not in p.locator('#tabs').inner_text()
+        p.get_by_text('Ask', exact=True).click()
+        box=p.get_by_label('Question')
+        box.fill('Who operates Example Power Plant in Oman?')
+        box.press('Enter')
+        assert 'Example Power Plant' in p.locator('#screen').inner_text()
+        assert 'Related evidence only' in p.locator('#screen').inner_text()
+        box.fill('Who won tender T-001/2099?')
+        box.press('Enter')
+        assert 'No specific evidence' in p.locator('#screen').inner_text()
+        assert 'T-001' not in p.evaluate('JSON.stringify(localStorage)')
         p.get_by_text('Explore', exact=True).click()
         p.get_by_label('Search', exact=True).fill('Sample Utility')
         p.get_by_label('Type', exact=True).select_option('Companies')
@@ -126,3 +135,26 @@ def test_pages_browser(tmp_path, feeds, browser, width):
         assert 'Sample Utility' in p.locator('#screen').inner_text() and not failures
     finally:
         ctx.close()
+
+
+def test_previous_public_edition(feeds, tmp_path):
+    from copy import deepcopy
+    fixed = pages.collect()
+    previous = deepcopy(fixed)
+    previous['checked']='2025-09-03T00:00:00+00:00'
+    paper=dict(previous['cards'][0], id='paper-100', source_group='SPE / Crossref',
+               rights='metadata-only', retrieved=previous['checked'], url='https://doi.org/10.1000/abc')
+    previous['cards'].append(paper)
+    previous['notices']=[{'id':'no-longer-listed'}, {'id':'retained','dates':{'Documents':'2025-10-02'}}]
+    fixed['notices']=[{'id':'retained','dates':{'Documents':'2025-10-03'}}]
+    pages.carry_forward(fixed,previous)
+    assert fixed['notices']==[{'id':'retained','dates':{'Documents':'2025-10-03'},'changed':fixed['date']}]
+    fixed['notices']=[]
+    pages.carry_forward(fixed,previous)
+    assert fixed['cards'].count(paper)==1
+    (tmp_path/'index.html').write_text(portable.standalone(fixed))
+    check(tmp_path)
+    paper['note']='not allowed'
+    (tmp_path/'index.html').write_text(portable.standalone(fixed))
+    with pytest.raises(ValueError):
+        check(tmp_path)

@@ -28,13 +28,16 @@ const norm=v=>String(v).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().re
 const markets={AE:'UAE',SA:'Saudi Arabia',QA:'Qatar',OM:'Oman',KW:'Kuwait',BH:'Bahrain',GCC:'Gulf'};
 const overlay=$('detail'), screenNode=$('screen');
 let data, sources, entries, selected='Briefing', storage=true;
+let companion=null;
 const state={saved:[]};
 const storeKey='GII-public-bookmarks-1';
+function localBookmarks(){
 try{
     const read=JSON.parse(localStorage.getItem(storeKey));
     if(Array.isArray(read?.saved))state.saved=read.saved.filter(k=>typeof k==='string');
     localStorage.setItem(storeKey,JSON.stringify(state));
 }catch{storage=false}
+}
 function persist(){try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{storage=false}}
 function say(text){$('message').textContent=text}
 function close(){overlay.close();$('inside').replaceChildren()}
@@ -52,10 +55,12 @@ function evidence(r){
         r.conflict&&p(r.conflict,'warn'),p(r.limits,'muted'),link(r.url,r.publisher),r.credit&&small(r.credit));
 }
 function bookmarks(x){
-    const b=btn('',()=>{
+    const b=btn('',async()=>{
+        if(companion)await companion.toggle(x,!state.saved.includes(x.key));
         if(state.saved.includes(x.key))state.saved=state.saved.filter(k=>k!==x.key);
         else state.saved.push(x.key);
-        persist();update();
+        if(!companion)persist();
+        update();
         if(selected==='Saved')saved();
     },'quiet save');
     function update(){
@@ -65,7 +70,7 @@ function bookmarks(x){
     update();return b;
 }
 function tools(x){
-    return el('div','actions',bookmarks(x));
+    return el('div','actions',bookmarks(x),companion?.note(x));
 }
 function node(x){
     const rows=x.rows;
@@ -166,7 +171,62 @@ function explore(q='',kind='All'){
     for(const n of [query,category,country])n.oninput=()=>{limit=20;display()};
     screenNode.append(el('div','tools',query,category,country),el('div','rowhead',count,btn('Clear',()=>navigate('Explore'))),list);display();
 }
+// Keep questions on the device. Retrieve evidence without inferring buyer intent.
+const skip=new Set(('a an the of and or this with from is it in on for to at have has had as by when who how '+
+    'any there was are what do does can would could should be me about tell find show did why will i our we '+
+    'new current today latest now where which any need needs evidence market opportunity opportunities '+
+    'projects project confirmed confirm status won awarded award contract contracts qualification bidder').split(' '));
+function words(s){
+    return norm(s).replace(/united arab emirates/g,'uae').replace(/saudi arabia|ksa/g,'saudi')
+        .replace(/liquefied natural gas/g,'lng').replace(/photovoltaic/g,'solar')
+        .replace(/\b(bids?|tenders?|notices?)\b/g,'tender').split(' ')
+        .filter(t=>t.length>1&&!skip.has(t)).map(t=>t.replace(/^(.{4,})s$/,'$1'));
+}
+function investigate(question){
+    const terms=uniq(words(question)), scope=Object.keys(markets).filter(c=>terms.includes(words(markets[c])[0]));
+    const keys=terms.filter(t=>!scope.some(c=>words(markets[c])[0]===t));
+    if(!keys.length)return [];
+    const ref=question.match(/\b[\w]*\d[\w]*(?:[\/-][\w]+)+\b/i);
+    const hits=[];
+    for(const x of entries.values()){
+        if(!['Sources','Deadlines'].includes(x.type)||scope.length&&!scope.some(c=>x.region.includes(c)))continue;
+        const r=x.rows[0], n=x.body;
+        const main=norm([x.name,n?.ref,n?.buyer,r?.project,r?.entities,r?.aliases].join(' '));
+        const all=new Set(words([main,r?.sector,r?.product,r?.fact,r?.relationship,n?'tender':''].join(' ')));
+        if(ref&&!(' '+main+' ').includes(' '+norm(ref[0])+' '))continue;
+        const matched=keys.filter(t=>all.has(t));
+        if(!matched.length||matched.length<Math.ceil(keys.length/2))continue;
+        const titleTerms=new Set(words(main));
+        const score=matched.reduce((total,t)=>total+(titleTerms.has(t)?3:1),0);
+        hits.push({x,score,matched,when:r?.published||n?.checked||''});
+    }
+    return hits.sort((a,b)=>b.score-a.score||b.when.localeCompare(a.when)).slice(0,6);
+}
+function ask(q){
+    const query=el('input'),list=el('section');
+    query.type='search';query.maxLength=360;query.placeholder='Ask about a company, asset or tender';
+    query.setAttribute('aria-label','Question');query.value=q;
+    const run=()=>{
+        const text=query.value.trim();
+        if(!text){list.replaceChildren();return}
+        const hits=investigate(text);
+        list.replaceChildren(p(hits.length?
+            'Related evidence only. Confirm any award, deadline or eligibility with the buyer.':
+            'No specific evidence found. Try a company, product or tender number.','note'));
+        if(companion)list.append(companion.watch(text,hits));
+        for(const {x,matched} of hits){
+            const r=x.rows[0];
+            list.append(el('article','card',small('Matched · '+matched.join(', ')),result(x),
+                r?[p(r.fact),small(r.limits),link(r.url,r.publisher)]:
+                [p('Documents by '+day(x.body.dates.Documents)+' · Verify with the buyer.'),link(x.body.url,'Buyer calendar')]));
+        }
+    };
+    query.onkeydown=e=>{if(e.key==='Enter')run()};
+    screenNode.append(el('div','ask',query,btn('Check',run,'check')),list);
+    if(q)run();else query.focus();
+}
 function saved(){
+    if(companion){companion.saved();return}
     screenNode.replaceChildren(el('div','rowhead',title('Saved')),
         p(storage?'Stored in this browser.':'Temporary storage on this device.','muted'));
     if(!state.saved.length)screenNode.append(p('Save a finding or source to see it here.'));
@@ -176,6 +236,7 @@ function navigate(t,q='',kind){
     selected=t;say('');screenNode.replaceChildren();
     for(const b of $('tabs').children)b.setAttribute('aria-current',b.textContent===t?'page':'false');
     const all=[...entries.values()],ideas=all.filter(x=>x.type==='Opportunities'),dates=all.filter(x=>x.type==='Deadlines');
+    if(t==='Ask')ask(q);
     if(t==='Explore')explore(q,kind);
     if(t==='Saved')saved();
     if(['Briefing','Opportunities'].includes(t)){
@@ -207,11 +268,13 @@ function navigate(t,q='',kind){
     }
     window.scrollTo(0,0);
 }
-function start(d){
+function start(d,extra=null){
+    companion=extra;
+    if(!companion)localBookmarks();
     data=d;sources=new Map(d.cards.map(r=>[r.id,r]));entries=indexCards(d);
     $('date').textContent=day(d.date);
     $('reader').hidden=false;
-    $('tabs').replaceChildren(...['Briefing','Opportunities','Explore','Saved'].map(t=>btn(t,()=>navigate(t),'')));
+    $('tabs').replaceChildren(...['Briefing','Opportunities','Ask','Explore','Saved'].map(t=>btn(t,()=>navigate(t),'')));
     $('mode').textContent='Public sources';
     $('date').textContent=day(d.date)+' · '+d.checked.slice(11,16)+' UTC';
     $('foot').replaceChildren(small('Checked every eight hours · Search and bookmarks stay in this browser.'),

@@ -37,7 +37,7 @@ jobs:
         run: |
           test ! -e data && test ! -e .env && test ! -e exports || exit 1
           python -m pip install --only-binary=:all: --retries 2 --timeout 30 'requests>=2.31,<3'
-          python -B -m gii.pages "$RUNNER_TEMP/site"
+          python -B -m gii.pages "$RUNNER_TEMP/site" --previous-pages
           python -B deploy/check_pages.py "$RUNNER_TEMP/site"
       - name: Package only the checked page after explicit approval
         if: vars.GII_PAGES_APPROVED == 'true'

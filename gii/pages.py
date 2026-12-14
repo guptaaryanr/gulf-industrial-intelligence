@@ -196,8 +196,28 @@ def collect():
                 notices=ordered, brief=brief, events=projects)
 
 
-def build(directory):
+def carry_forward(data, prior):
+    """Only the previously checked public edition may supply history. Never revive old deadlines."""
+    if datetime.fromisoformat(prior['checked']) > datetime.fromisoformat(data['checked']):
+        raise ValueError('Previous edition is newer')
+    seen = {r['id'] for r in data['cards']}
+    older = [r for r in prior['cards'] if r['source_group'] == 'SPE / Crossref'
+             and r['rights'] == 'metadata-only' and r['id'] not in seen]
+    older.sort(key=lambda r: (r['published'], r['retrieved']), reverse=True)
+    data['cards'].extend(older[:1000])
+    previous = {n['id']: n for n in prior['notices']}
+    for notice in data['notices']:
+        last = previous.get(notice['id'])
+        if last:
+            notice['changed'] = data['date'] if last['dates'] != notice['dates'] else last['changed']
+
+
+def build(directory, previous_pages=False):
     data = collect()
+    if previous_pages:
+        from deploy.check_pages import checked_payload
+        previous = fetch('https://guptaaryanr.github.io/gulf-industrial-intelligence/')
+        carry_forward(data, checked_payload(previous.decode('utf8')))
     page = portable.standalone(data)
     directory.mkdir(parents=True, exist_ok=False)
     (directory/'index.html').write_text(page, encoding='utf8')
@@ -208,4 +228,6 @@ def build(directory):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('directory', type=Path)
-    build(cli.parse_args().directory)
+    cli.add_argument('--previous-pages', action='store_true')
+    args = cli.parse_args()
+    build(args.directory, args.previous_pages)

@@ -72,3 +72,9 @@
  .briefing .brand {gap:8px}
 }
 @media(max-width:335px){.briefing nav button {font-size:.71rem}}
+
+.briefing .ask {display:flex;gap:8px;align-items:center;margin:10px 0 18px}
+.briefing .ask input {min-width:0;flex:1;margin:0}
+.briefing .ask button {min-height:44px}
+.briefing .card,.briefing .result {overflow-wrap:anywhere}
+@media(max-width:400px){.briefing nav button {font-size:clamp(.66rem,3.3vw,.8rem)}}
