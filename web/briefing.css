@@ -1,0 +1,74 @@
+.briefing {--paper:#f3f5f2;background:var(--paper);margin:0;line-height:1.45}
+.briefing .wrap {max-width:940px}
+.briefing .mast {padding:20px 0 15px;background:#102f3b;border-bottom:3px solid #69b6a7}
+.brand,.edition,.pair,.tools,.rowhead {display:flex;align-items:center;gap:12px}
+.brand b {font:700 30px/1 Georgia,serif;letter-spacing:-1px}
+.brand span {border-left:1px solid #779591;padding-left:12px;font-size:.94rem;line-height:1.23}
+.edition {color:#bfe2d9;margin-top:12px;font-size:.84rem;justify-content:space-between}
+.briefing nav {display:flex;padding:0;gap:20px;justify-content:flex-start;background:none;border-bottom:1px solid #b9cbc4;border-radius:0;margin:0 0 20px}
+.briefing nav button {padding:15px 0 12px;font-size:.99rem;color:var(--muted);border-radius:0;border-bottom:3px solid transparent}
+.briefing nav button[aria-current=page] {background:none;box-shadow:none;color:var(--teal);border-color:var(--teal)}
+.briefing .card,.briefing .panel {padding:19px 20px;border:1px solid #ccd9d1;box-shadow:none;border-radius:12px}
+.briefing .card:first-of-type {border-top:3px solid #25786b}
+.briefing h2,.briefing h3 {text-wrap:pretty}
+.briefing h2 {font:600 clamp(1.52rem,3vw,2rem)/1.17 Georgia,serif;letter-spacing:-.02em;margin-bottom:16px}
+.briefing h3 {font-size:1.16rem;line-height:1.3;margin:0 0 8px}
+.briefing .card h3 {font:600 clamp(1.35rem,3vw,1.66rem)/1.16 Georgia,serif;letter-spacing:-.02em}
+.briefing p {line-height:1.53}
+.briefing small {display:block;line-height:1.5}
+.briefing .kicker {color:#216459;font-weight:720}
+#screen .tools {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+#screen .tools input {grid-column:1/-1}
+.briefing .tools>* {margin:0;min-width:0}
+.briefing .quiet {font-size:.9rem;padding:8px 5px;min-height:44px}
+.briefing .actions {margin-top:7px;gap:12px;align-items:center}
+.briefing button {touch-action:manipulation}
+.briefing .actions .quiet {padding:6px 0}
+.briefing .save[aria-pressed=true] {color:#805716}
+.briefing summary {min-height:44px}
+.briefing details {padding-top:4px}
+.briefing .evidence {border-top:1px solid #d9e2dc;padding:12px 0 6px}
+.briefing .evidence p {margin:6px 0;font-size:.95rem}
+.briefing .evidence a {font-size:.91rem;display:inline-block;min-height:40px;padding:9px 0}
+.briefing .pair {align-items:baseline;justify-content:space-between;gap:6px;margin-top:6px}
+.briefing .pair strong {text-align:right}
+.briefing .next {border-left:3px solid #91b7ac;padding-left:12px;margin:15px 0}
+.briefing .next b {display:block;color:#12665d;margin-bottom:3px}
+.briefing .note {background:#e3eeea;border-radius:10px;padding:12px 14px;font-size:.92rem}
+.briefing .warn {background:#fff2d7;color:#644214;padding:10px 12px;border-radius:8px;font-size:.92rem}
+.briefing .result {display:block;text-align:left;width:100%;padding:14px;margin:0 0 8px;border:1px solid #d0dcd4}
+.briefing .result small {font-weight:450;margin-top:4px}
+.briefing .result b {font-weight:650}
+.briefing .line {padding:0 0 16px 16px;border-left:2px solid #b7d0c7}
+.briefing .line strong {color:#12665d}
+.briefing .line p {margin:3px 0}
+.briefing dialog {max-width:730px;width:min(96vw,730px);padding:18px;max-height:89dvh;overscroll-behavior:contain}
+.briefing #back {position:sticky;top:0;background:white;z-index:1;float:right;border:1px solid #ccd9d1;padding:6px 12px;margin:0 0 8px 8px}
+.briefing #inside {margin-top:6px}
+.briefing #foot {font-size:.82rem;color:var(--muted);margin:25px 0 55px}
+#foot a {display:inline-block;padding:6px 0}
+#message:empty {display:none}
+#message:not(:empty) {margin:10px 0;background:white;padding:10px}
+.briefing textarea {min-height:85px}
+.briefing .wide {width:100%}
+.briefing .more {margin:10px 0 25px}
+.briefing .rowhead {flex-wrap:wrap;justify-content:space-between;margin:10px 0}
+.briefing .rowhead h2 {margin:0}
+@media(max-width:620px){
+ .briefing .wrap {padding:0 14px}
+ .briefing .mast {padding:12px 0}
+ .briefing .card,.briefing .panel {padding:15px}
+ .briefing nav {gap:4px;justify-content:space-between;margin-bottom:16px}
+ .briefing nav button {font-size:clamp(.79rem,3.6vw,.95rem);padding:12px 0 9px}
+ .briefing dialog {padding:14px}
+ .briefing .pair {font-size:.91rem}
+ .brand span {font-size:.85rem}
+ .briefing .tools select {padding:8px}
+}
+.brand b {white-space:nowrap;flex:none}
+@media(max-width:370px){
+ .briefing nav button {font-size:.78rem}
+ .briefing nav {gap:2px}
+ .briefing .brand {gap:8px}
+}
+@media(max-width:335px){.briefing nav button {font-size:.71rem}}
